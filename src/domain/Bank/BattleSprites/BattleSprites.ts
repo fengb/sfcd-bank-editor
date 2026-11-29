@@ -1,5 +1,5 @@
+import type { Palette, Tile } from '../graphics'
 import { decode } from './decode'
-import type { Palette, Tile } from './graphics'
 
 export interface BattleSprite {
   index: number

@@ -1,4 +1,4 @@
-import type { Palette, Tile } from '../BattleSprites/graphics'
+import type { Palette, Tile } from '../graphics'
 import { decode } from './decode'
 
 export default class HqGraphics {

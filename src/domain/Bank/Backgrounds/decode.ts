@@ -1,9 +1,5 @@
-import {
-  decodeStackGraphics,
-  parsePalette,
-  type Palette,
-  type Tile,
-} from '../BattleSprites/graphics'
+import { parsePalette, type Palette, type Tile } from '../graphics'
+import { decompressHuffmanTiles } from '../graphics/huffman'
 import { extractEntries, readRelative } from '../util'
 import type Backgrounds from './Backgrounds'
 
@@ -32,8 +28,8 @@ export function decodeBackground(data: Uint8Array): { palette: Palette; tiles: T
   const tileset1Data = data.subarray(tileset1Offset)
   const tileset2Data = data.subarray(tileset2Offset)
 
-  const tileset1 = decodeStackGraphics(tileset1Data)
-  const tileset2 = decodeStackGraphics(tileset2Data)
+  const tileset1 = decompressHuffmanTiles(tileset1Data)
+  const tileset2 = decompressHuffmanTiles(tileset2Data)
   if (!tileset1 || !tileset2) return null
 
   const tiles = [...tileset1, ...tileset2]

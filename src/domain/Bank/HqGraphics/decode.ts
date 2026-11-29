@@ -1,4 +1,5 @@
-import { decodeStackGraphics, parsePalettes } from '../BattleSprites/graphics'
+import { parsePalettes } from '../graphics'
+import { decompressHuffmanTiles } from '../graphics/huffman'
 import { extractSections } from '../util'
 import type HqGraphics from './HqGraphics'
 
@@ -15,10 +16,10 @@ export function decode(target: HqGraphics, data: Uint8Array): boolean {
 
   target.palettes = parsePalettes(sections.palettes)
 
-  target.camp = decodeStackGraphics(sections.camp)!
-  target.noShop = decodeStackGraphics(sections.noShop)!
-  target.shop = decodeStackGraphics(sections.shop)!
-  target.text = decodeStackGraphics(sections.text)!
+  target.camp = decompressHuffmanTiles(sections.camp)!
+  target.noShop = decompressHuffmanTiles(sections.noShop)!
+  target.shop = decompressHuffmanTiles(sections.shop)!
+  target.text = decompressHuffmanTiles(sections.text)!
 
   return true
 }

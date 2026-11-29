@@ -1,4 +1,4 @@
-import type { Tile } from '../BattleSprites'
+import type { Tile } from '../graphics'
 import { decode } from './decode'
 
 export interface GroundEntry {

@@ -21,7 +21,7 @@ describe('splitBits', () => {
     expect(splitBits(0xabc, [4, 4, 4])).toEqual([0xa, 0xb, 0xc])
   })
 
-  it('matches the repeatCommand split from decodeBasicGraphics', () => {
+  it('matches the repeatCommand split from decompressLz77Tiles', () => {
     // low 5 bits = repeat code, high 11 bits = word index
     const repeatCommand = (7 << 5) | 13 // wordIndex=7, repeatCode=13
     const [wordIndex, repeatCode] = splitBits(repeatCommand, [11, 5])

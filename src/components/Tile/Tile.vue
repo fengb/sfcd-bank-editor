@@ -2,7 +2,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 
-import type { Palette, Tile } from '@/domain/Bank/BattleSprites/graphics'
+import type { Palette, Tile } from '@/domain/Bank/graphics'
 import { paletteRgb } from '@/utils/color'
 
 const props = defineProps<{

@@ -1,4 +1,4 @@
-import { decodeStackData } from '../BattleSprites/graphics'
+import { decompressHuffman } from '../graphics/huffman'
 import { ByteReader, extractSections, readU16be } from '../util'
 
 const BATTLE_BASE = 0x236800
@@ -75,7 +75,7 @@ export function decode(target: BattleData, data: Uint8Array): boolean {
     sprintsetBis: 0x08,
   })
 
-  target.terrain = decodeStackData(sections.terrain) ?? []
+  target.terrain = decompressHuffman(sections.terrain) ?? []
   target.spriteset = decodeSpriteSet(sections.sprintset)
   target.spritesetBis = decodeSpriteSet(sections.sprintsetBis)
   return true

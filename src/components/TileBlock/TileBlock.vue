@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 
-import type { Palette, Tile } from '@/domain/Bank/BattleSprites/graphics'
+import type { Palette, Tile } from '@/domain/Bank/graphics'
 
 import { parseTileBlockLayout, renderTileBlockImage } from './renderTileBlock'
 

@@ -1,6 +1,6 @@
 import { chunk, takeWhile } from 'es-toolkit'
 
-import { parsePalette } from '../BattleSprites/graphics'
+import { parsePalette } from '../graphics'
 import { extractSections, readU16be } from '../util'
 import type { MapArea, MapAnimation, MapFlagCopy, MapItem, MapStepCopy, MapWarp } from './MapData'
 import type MapData from './MapData'

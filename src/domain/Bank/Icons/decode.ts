@@ -1,4 +1,5 @@
-import { convertTiles, decodeStackGraphics, type Palette } from '../BattleSprites/graphics'
+import { convertTiles, type Palette } from '../graphics'
+import { decompressHuffmanTiles } from '../graphics/huffman'
 import { extractSections } from '../util'
 import type Icons from './Icons'
 
@@ -35,11 +36,11 @@ export function decode(target: Icons, data: Uint8Array): boolean {
     items: 0x20,
   })
   target.actionMenu = convertTiles([...sections.actionMenu])
-  target.itemMenu = decodeStackGraphics(sections.itemMenu)!
-  target.battleMenu = decodeStackGraphics(sections.battleMenu)!
-  target.shopMenu = decodeStackGraphics(sections.shopMenu)!
-  target.hqMenu = decodeStackGraphics(sections.hqMenu)!
-  target.memberMenu = decodeStackGraphics(sections.memberMenu)!
+  target.itemMenu = decompressHuffmanTiles(sections.itemMenu)!
+  target.battleMenu = decompressHuffmanTiles(sections.battleMenu)!
+  target.shopMenu = decompressHuffmanTiles(sections.shopMenu)!
+  target.hqMenu = decompressHuffmanTiles(sections.hqMenu)!
+  target.memberMenu = decompressHuffmanTiles(sections.memberMenu)!
   target.items = convertTiles([...sections.items])
   return true
 }

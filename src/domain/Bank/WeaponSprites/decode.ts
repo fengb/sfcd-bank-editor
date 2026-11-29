@@ -1,6 +1,6 @@
 import { chunk } from 'es-toolkit'
 
-import { decodeStackGraphics } from '../BattleSprites/graphics'
+import { decompressHuffmanTiles } from '../graphics/huffman'
 import { extractEntries } from '../util'
 import type WeaponSprites from './WeaponSprites'
 
@@ -10,7 +10,7 @@ const MAX_WEAPON_SPRITES = 64
 export function decode(target: WeaponSprites, bytes: Uint8Array): boolean {
   target.sprites = []
   extractEntries(bytes, 0x10000 + bytes.byteOffset, MAX_WEAPON_SPRITES).forEach((block, i) => {
-    const allTiles = decodeStackGraphics(block)!
+    const allTiles = decompressHuffmanTiles(block)!
     target.sprites.push({
       index: i,
       frames: chunk(allTiles, 64),

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Palette } from '@/domain/Bank/BattleSprites/graphics'
+import type { Palette } from '@/domain/Bank/graphics'
 import { paletteRgb } from '@/utils/color'
 
 const props = defineProps<{

@@ -1,4 +1,4 @@
-import type { Palette } from '../BattleSprites/graphics'
+import type { Palette } from '../graphics'
 import { decode } from './decode'
 import type { DecodedTile } from './decodeBlocks'
 import type { LayoutEntry } from './decodeLayout'

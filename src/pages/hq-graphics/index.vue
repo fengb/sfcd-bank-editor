@@ -3,7 +3,7 @@ import { QBtnToggle } from 'quasar'
 import { computed, ref } from 'vue'
 
 import TileBlock from '@/components/TileBlock'
-import { type Palette } from '@/domain/Bank/BattleSprites'
+import { type Palette } from '@/domain/Bank/graphics'
 import { useBankFileStore } from '@/stores/bank'
 
 const store = useBankFileStore()

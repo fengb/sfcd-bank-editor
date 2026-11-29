@@ -4,8 +4,8 @@ import { QTable, QBtnToggle, type QTableProps } from 'quasar'
 import { computed, ref, watch } from 'vue'
 
 import TileBlock from '@/components/TileBlock'
-import type { Color, Palette } from '@/domain/Bank/BattleSprites/graphics'
 import type { WeaponSprite } from '@/domain/Bank/WeaponSprites/WeaponSprites'
+import type { Color, Palette } from '@/domain/Bank/graphics'
 import { useBankFileStore } from '@/stores/bank'
 
 const store = useBankFileStore()

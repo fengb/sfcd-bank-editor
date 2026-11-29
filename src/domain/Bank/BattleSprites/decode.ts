@@ -1,7 +1,8 @@
+import { parsePalettes, type Tile } from '../graphics'
+import { decompressHuffmanTiles } from '../graphics/huffman'
 import { extractEntries, readRelative, readU16be } from '../util'
 import type { DecodedBattleSprite } from './BattleSprites'
 import type BattleSprites from './BattleSprites'
-import { decodeStackGraphics, parsePalettes, type Tile } from './graphics'
 
 const MAX_SPRITES = 64
 
@@ -44,7 +45,7 @@ export function decodeBattleSpriteBlock(block: Uint8Array): DecodedBattleSprite 
   for (let i = 0; i < headerCount; i++) {
     const offset = readRelative(headerBlock, i * 2)
     const tileData = headerBlock.subarray(offset)
-    const frame = decodeStackGraphics(tileData)
+    const frame = decompressHuffmanTiles(tileData)
     if (!frame?.length) return null
 
     frames.push(frame)

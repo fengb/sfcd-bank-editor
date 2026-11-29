@@ -1,4 +1,5 @@
-import { decodeStackGraphics, parsePalette } from '../BattleSprites/graphics'
+import { parsePalette } from '../graphics'
+import { decompressHuffmanTiles } from '../graphics/huffman'
 import type ChapterGraphics from './ChapterGraphics'
 
 const TILE_DATA_OFFSET = 0x300
@@ -10,7 +11,7 @@ export function decode(target: ChapterGraphics, data: Uint8Array): boolean {
   const palette = parsePalette(data.subarray(0, METADATA_OFFSET))
   if (!palette?.length) return false
   const metadata = data.subarray(METADATA_OFFSET, TILE_DATA_OFFSET)
-  const tiles = decodeStackGraphics(data.subarray(TILE_DATA_OFFSET))
+  const tiles = decompressHuffmanTiles(data.subarray(TILE_DATA_OFFSET))
   if (!tiles?.length) return false
 
   target.palette = palette

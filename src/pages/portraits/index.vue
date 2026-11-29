@@ -4,8 +4,8 @@ import { computed, ref, watch } from 'vue'
 
 import Tile from '@/components/Tile'
 import TileBlock from '@/components/TileBlock/TileBlock.vue'
-import type { Tile as TileModel } from '@/domain/Bank/BattleSprites'
 import type { Portrait } from '@/domain/Bank/Portraits/Portraits'
+import type { Tile as TileModel } from '@/domain/Bank/graphics'
 import { useBankFileStore } from '@/stores/bank'
 
 const store = useBankFileStore()

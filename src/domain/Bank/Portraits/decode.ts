@@ -1,9 +1,5 @@
-import {
-  decodeStackGraphics,
-  parsePalette,
-  type Tile,
-  type Palette,
-} from '../BattleSprites/graphics'
+import { parsePalette, type Tile, type Palette } from '../graphics'
+import { decompressHuffmanTiles } from '../graphics/huffman'
 import { ByteReader, extractEntries } from '../util'
 import type Portraits from './Portraits'
 
@@ -34,7 +30,7 @@ export function decodePortrait(data: Uint8Array): {
 
   const palette = parsePalette(Uint8Array.from(reader.nextBytes(32)))
 
-  const tiles = decodeStackGraphics(reader.rest())
+  const tiles = decompressHuffmanTiles(reader.rest())
   if (tiles?.length !== 64) {
     return null
   }

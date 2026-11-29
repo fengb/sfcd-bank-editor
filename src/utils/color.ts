@@ -1,4 +1,4 @@
-import type { Color, ColorChannel } from '@/domain/Bank/BattleSprites'
+import type { Color, ColorChannel } from '@/domain/Bank/graphics'
 
 /** Map to 8-bit intensity. */
 export const CHANNEL_LEVELS: Record<ColorChannel, number> = [0, 52, 87, 116, 144, 172, 206, 255]

@@ -7,8 +7,8 @@ import { useRoute } from 'vue-router'
 import { formatHex } from '@/components/BytesViewer/hex'
 import PaletteDisplay from '@/components/PaletteDisplay'
 import TileBlock from '@/components/TileBlock'
-import type { PixelGrid, Tile } from '@/domain/Bank/BattleSprites/graphics'
 import type { DecodedTile } from '@/domain/Bank/MapData/decodeBlocks'
+import type { PixelGrid, Tile } from '@/domain/Bank/graphics'
 import { useBankFileStore } from '@/stores/bank'
 
 const store = useBankFileStore()

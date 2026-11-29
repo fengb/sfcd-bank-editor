@@ -1,4 +1,4 @@
-import type { Palette, Tile } from '@/domain/Bank/BattleSprites/graphics'
+import type { Palette, Tile } from '@/domain/Bank/graphics'
 import { CHANNEL_LEVELS } from '@/utils/color'
 
 export type CachedImage = {
