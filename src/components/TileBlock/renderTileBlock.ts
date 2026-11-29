@@ -6,7 +6,17 @@ export type CachedImage = {
   url: string
 }
 
-const imageCache = new Map<string, CachedImage>()
+const imageCache = new Map<string, WeakRef<CachedImage>>()
+
+const fallbackImage: CachedImage = { blob: new Blob(), url: '' }
+
+const imageCacheFinalizers = new FinalizationRegistry((held: { key: string; url: string }) => {
+  const entry = imageCache.get(held.key)
+  if (entry && !entry.deref()) {
+    imageCache.delete(held.key)
+  }
+  if (held.url) URL.revokeObjectURL(held.url)
+})
 
 export type TileBlockLayout = {
   grid: number[][]
@@ -44,7 +54,7 @@ export function renderTileBlockImage(
   const { cols, rows, grid } = layout
 
   const key = JSON.stringify({ tiles, palette, layout })
-  const cached = imageCache.get(key)
+  const cached = imageCache.get(key)?.deref()
   if (cached) {
     return cached
   }
@@ -52,12 +62,9 @@ export function renderTileBlockImage(
   const canvas = document.createElement('canvas')
   canvas.width = cols * 8
   canvas.height = rows * 8
-  const ctx = canvas.getContext('2d', { willReadFrequently: true })
+  const ctx = canvas.getContext('2d')
   if (!ctx) {
-    const blob = new Blob()
-    const result = { blob, url: '' }
-    imageCache.set(key, result)
-    return result
+    return fallbackImage
   }
 
   const pal = palette.map((color) => {
@@ -98,6 +105,7 @@ export function renderTileBlockImage(
   const blob = new Blob([bytes], { type: 'image/png' })
   const url = URL.createObjectURL(blob)
   const result = { blob, url }
-  imageCache.set(key, result)
+  imageCache.set(key, new WeakRef(result))
+  imageCacheFinalizers.register(result, { key, url })
   return result
 }
