@@ -4,7 +4,7 @@ const POINTER_SIZE = 4
 const AUX = {
   CHAR_PTRS: 0x00,
   DUPLICATE: 0x04, // dupe
-  SECONDARY: 0x08,
+  JOIN_DATA: 0x08,
   CLASSES: 0x0c,
 } as const
 const AUX_POINTER_COUNT = 4
@@ -17,7 +17,7 @@ const TOTAL_CHARACTER_COUNT = 20
 const RECORDS_START = CHAR_PTR_START + TOTAL_CHARACTER_COUNT * POINTER_SIZE
 
 export function encodeCharacterData(tables: CharacterTables, baseOffset: number = 0): Uint8Array {
-  const { records, secondary, classes } = tables
+  const { records, joinData, classes } = tables
 
   const recordChunks = records.map((record) => [
     record.classId,
@@ -35,20 +35,13 @@ export function encodeCharacterData(tables: CharacterTables, baseOffset: number 
     record.terminator,
   ])
 
-  // 2 bytes padding (0xFF) between records and secondary, matching the original format.
-  const secondaryStart = RECORDS_START + recordChunks.flat().length + 2
+  // 2 bytes padding (0xFF) between records and join data, matching the original format.
+  const joinDataStart = RECORDS_START + recordChunks.flat().length + 2
 
-  const secondaryChunks = secondary.map((entry) => [
-    entry.classId,
-    entry.level,
-    entry.unknown[0]!,
-    entry.unknown[1]!,
-    entry.unknown[2]!,
-    entry.unknown[3]!,
-  ])
+  const joinDataChunks = joinData.map((entry) => [entry.classId, entry.level, ...entry.inventory])
 
-  // 2 bytes padding (0xFF) between secondary and classes, matching original format.
-  const classStart = secondaryStart + secondaryChunks.flat().length + 2
+  // 2 bytes padding (0xFF) between join data and classes, matching the original format.
+  const classStart = joinDataStart + joinDataChunks.flat().length + 2
 
   const classesBytes = classes.flatMap((entry) => [
     entry.mov,
@@ -67,7 +60,7 @@ export function encodeCharacterData(tables: CharacterTables, baseOffset: number 
   const charPtrsValue = baseOffset + CHAR_PTR_START
   view.setUint32(AUX.CHAR_PTRS, charPtrsValue)
   view.setUint32(AUX.DUPLICATE, charPtrsValue) // DUPLICATE mirrors CHAR_PTRS
-  view.setUint32(AUX.SECONDARY, baseOffset + secondaryStart)
+  view.setUint32(AUX.JOIN_DATA, baseOffset + joinDataStart)
   view.setUint32(AUX.CLASSES, baseOffset + classStart)
 
   // Precompute cumulative record offsets for pointer targets.
@@ -90,7 +83,7 @@ export function encodeCharacterData(tables: CharacterTables, baseOffset: number 
 
   // Data sections
   out.set(recordChunks.flat(), RECORDS_START)
-  out.set(secondaryChunks.flat(), secondaryStart)
+  out.set(joinDataChunks.flat(), joinDataStart)
   out.set(classesBytes, classStart)
 
   return out

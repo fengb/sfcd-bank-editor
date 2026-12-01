@@ -6,14 +6,9 @@ import { decodeSpell } from '@/domain/Bank'
 import { type CompendiumMonster, type CompendiumNames } from '@/domain/Bank/Compendium/Compendium'
 import { splitBits } from '@/utils/bits'
 
-const props = defineProps<{ monsters: CompendiumMonster[]; names: CompendiumNames }>()
+import InventoryCell from './InventoryCell.vue'
 
-function decodeInventory(value: number): string {
-  if (value === 0x007f) return ' --'
-  const [equippedBit, idx] = splitBits(value, [1, 7])
-  const equipped = equippedBit !== 0
-  return `${formatHex(idx, 2)}${equipped ? '+' : ' '}`
-}
+const props = defineProps<{ monsters: CompendiumMonster[]; names: CompendiumNames }>()
 
 function formatHexes(array: number[]): string {
   return array.map((n) => formatHex(n, 2)).join(' ')
@@ -51,7 +46,6 @@ const columns: QTableProps['columns'] = [
     name: 'inventory',
     label: 'Inventory',
     field: 'inventory',
-    format: (inv) => inv.map(decodeInventory).join(''),
   },
   {
     name: 'spells',
@@ -74,6 +68,9 @@ const columns: QTableProps['columns'] = [
       dense
       hide-bottom
     >
+      <template #body-cell-inventory="cellProps">
+        <InventoryCell :inventory="cellProps.row.inventory" :item-names="props.names.items" />
+      </template>
       <template #body-cell-spells="cellProps">
         <QTd class="cell-trigger">
           {{ cellProps.row.spells.map(decodeSpell).join('') }}

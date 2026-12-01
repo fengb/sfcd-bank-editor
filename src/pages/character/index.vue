@@ -7,6 +7,8 @@ import { decodeSpell } from '@/domain/Bank'
 import { type CharacterRecord } from '@/domain/Bank/Character/Character'
 import { useBankFileStore } from '@/stores/bank'
 
+import InventoryCell from '../compendium/InventoryCell.vue'
+
 const store = useBankFileStore()
 const character = computed(() => store.bank!.regions.characterData)
 const compendium = computed(() => store.bank!.regions.compendium)
@@ -56,7 +58,7 @@ const recordColumns: QTableProps['columns'] = [
   { name: 'term', label: 'Term', field: (row) => formatHex(row.terminator) },
 ]
 
-const secondaryColumns: QTableProps['columns'] = [
+const joinDataColumns: QTableProps['columns'] = [
   {
     name: 'hero',
     label: 'Hero',
@@ -71,12 +73,16 @@ const secondaryColumns: QTableProps['columns'] = [
     field: 'classId',
     format: (id) => compendium.value.names.classes[id],
   },
-  { name: 'level', label: 'Level', field: 'level' },
-  ...[0, 1, 2, 3].map((i) => ({
-    name: `b${i + 2}`,
-    label: `b${i + 2}`,
-    field: (row: { unknown: number[] }) => formatHex(row.unknown[i]!),
-  })),
+  {
+    name: 'level',
+    label: 'Level',
+    field: 'level',
+  },
+  {
+    name: 'inventory',
+    label: 'Inventory',
+    field: 'inventory',
+  },
 ]
 
 const classColumns: QTableProps['columns'] = [
@@ -109,15 +115,19 @@ const classColumns: QTableProps['columns'] = [
     hide-bottom
   />
 
-  <h3>Secondary</h3>
+  <h3>Join data</h3>
   <QTable
-    :rows="character.secondary"
-    :columns="secondaryColumns"
+    :rows="character.joinData"
+    :columns="joinDataColumns"
     :rows-per-page-options="[0]"
     row-key="index"
     dense
     hide-bottom
-  />
+  >
+    <template #body-cell-inventory="cellProps">
+      <InventoryCell :inventory="cellProps.row.inventory" :item-names="compendium.names.items" />
+    </template>
+  </QTable>
 
   <h3>Classes</h3>
   <QTable

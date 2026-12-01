@@ -2,10 +2,10 @@ import { chunk, chunkBy } from 'es-toolkit'
 
 import { extractSections } from '../util'
 
-const SECONDARY_ENTRY_SIZE = 6
+const JOIN_ENTRY_SIZE = 6
 const CLASS_ENTRY_SIZE = 5
 
-import type { StatPair, CharacterRecord, SecondaryEntry, ClassEntry } from './Character'
+import type { StatPair, CharacterRecord, JoinEntry, ClassEntry } from './Character'
 import type Character from './Character'
 
 function statPair(data: number[], at: number): StatPair {
@@ -38,14 +38,14 @@ function decodeRecords(bytes: Uint8Array): CharacterRecord[] {
   })
 }
 
-function decodeSecondary(bytes: Uint8Array): SecondaryEntry[] {
-  return chunk([...bytes], SECONDARY_ENTRY_SIZE)
-    .filter((entry) => entry.length === SECONDARY_ENTRY_SIZE)
+function decodeJoinData(bytes: Uint8Array): JoinEntry[] {
+  return chunk([...bytes], JOIN_ENTRY_SIZE)
+    .filter((entry) => entry.length === JOIN_ENTRY_SIZE)
     .map((entry, i) => ({
       heroId: i,
       classId: entry[0]!,
       level: entry[1]!,
-      unknown: [entry[2]!, entry[3]!, entry[4]!, entry[5]!],
+      inventory: [entry[2]!, entry[3]!, entry[4]!, entry[5]!],
     }))
 }
 
@@ -60,13 +60,13 @@ function decodeClasses(bytes: Uint8Array): ClassEntry[] {
 
 export function decode(target: Character, bytes: Uint8Array): boolean {
   const sections = extractSections(bytes, 0x232c00, {
-    secondary: 0x08,
+    joinData: 0x08,
     classes: 0x0c,
     records: 0x10,
   })
 
   target.records = decodeRecords(sections.records)
-  target.secondary = decodeSecondary(sections.secondary)
+  target.joinData = decodeJoinData(sections.joinData)
   target.classes = decodeClasses(sections.classes)
   return true
 }

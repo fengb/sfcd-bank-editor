@@ -26,16 +26,16 @@ const RUCE_OFFSET = PROMOTED_OFFSET + PROMOTED.length // 0x082
 
 /** Build a minimal but structurally faithful segment around the three records. */
 function buildSegment(): Uint8Array {
-  const secondaryStart = RUCE_OFFSET + RUCE.length + 2 // skip the FF FF marker
-  const classStart = secondaryStart + 20 * 6
+  const joinDataStart = RUCE_OFFSET + RUCE.length + 2 // skip the FF FF marker
+  const classStart = joinDataStart + 20 * 6
   const length = classStart + 5 * 5
 
   const bytes = new Uint8Array(length)
 
-  // Header: [A]/[B], [C] secondary table, [D] class table, then [0]/[1].
+  // Header: [A]/[B], [C] joinData table, [D] class table, then [0]/[1].
   bytes.set(u32be(ROM_BASE + 0x10), 0x00)
   bytes.set(u32be(ROM_BASE + 0x10), 0x04)
-  bytes.set(u32be(ROM_BASE + secondaryStart), 0x08)
+  bytes.set(u32be(ROM_BASE + joinDataStart), 0x08)
   bytes.set(u32be(ROM_BASE + classStart), 0x0c)
   bytes.set(u32be(ROM_BASE + NICK_OFFSET), 0x10)
   bytes.set(u32be(ROM_BASE + RUCE_OFFSET), 0x14)
@@ -45,11 +45,11 @@ function buildSegment(): Uint8Array {
   bytes.set(RUCE, RUCE_OFFSET)
   bytes.set([0xff, 0xff], RUCE_OFFSET + RUCE.length)
 
-  // Secondary table: NICK and RUCE, both starting at level 1. The remaining
+  // Join data table: NICK and RUCE, both starting at level 1. The remaining
   // entries are the 7F padding seen in the real file.
-  bytes.fill(0x7f, secondaryStart + 12, secondaryStart + 20 * 6)
-  bytes.set([0x00, 0x01, 0xa0, 0x8b, 0x00, 0x00], secondaryStart)
-  bytes.set([0x04, 0x01, 0xb2, 0x8b, 0x00, 0x00], secondaryStart + 6)
+  bytes.fill(0x7f, joinDataStart + 12, joinDataStart + 20 * 6)
+  bytes.set([0x00, 0x01, 0xa0, 0x8b, 0x00, 0x00], joinDataStart)
+  bytes.set([0x04, 0x01, 0xb2, 0x8b, 0x00, 0x00], joinDataStart + 6)
 
   // Class table: SDMN, HERO, KNTE, PALA, WARR (entry index = class id).
   bytes.set(
@@ -65,7 +65,7 @@ function buildSegment(): Uint8Array {
 
 describe('decodeCharacterData', () => {
   const character = Character.decode(buildSegment())!
-  const { records, secondary, classes } = character
+  const { records, joinData, classes } = character
 
   it('decodes pointered, unpointed, and spell-tailed records in order', () => {
     expect(records).toHaveLength(3)
@@ -109,17 +109,17 @@ describe('decodeCharacterData', () => {
     expect(ruce?.terminator).toBe(0xff)
   })
 
-  it('parses the level from byte 1 of each secondary entry', () => {
-    expect(secondary).toHaveLength(20)
-    expect(secondary[0]).toEqual({
+  it('parses the level from byte 1 of each joinData entry', () => {
+    expect(joinData).toHaveLength(20)
+    expect(joinData[0]).toEqual({
       classId: 0x00,
       heroId: 0x00,
       level: 1,
-      unknown: [0xa0, 0x8b, 0x00, 0x00],
+      inventory: [0xa0, 0x8b, 0x00, 0x00],
     })
-    expect(secondary[1]?.classId).toBe(0x04)
-    expect(secondary[1]?.level).toBe(1)
-    expect(secondary[19]?.unknown).toEqual([0x7f, 0x7f, 0x7f, 0x7f])
+    expect(joinData[1]?.classId).toBe(0x04)
+    expect(joinData[1]?.level).toBe(1)
+    expect(joinData[19]?.inventory).toEqual([0x7f, 0x7f, 0x7f, 0x7f])
   })
 
   it('indexes the class table by class id with MOV in byte 0', () => {
@@ -137,8 +137,8 @@ describe('decodeCharacterData', () => {
 
   it('returns empty tables for buffers too short to hold a header', () => {
     const empty = Character.decode(new Uint8Array(0))!
-    expect(empty).toEqual({ records: [], secondary: [], classes: [] })
+    expect(empty).toEqual({ records: [], joinData: [], classes: [] })
     const short = Character.decode(new Uint8Array(0x5f))!
-    expect(short).toEqual({ records: [], secondary: [], classes: [] })
+    expect(short).toEqual({ records: [], joinData: [], classes: [] })
   })
 })

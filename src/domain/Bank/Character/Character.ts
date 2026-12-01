@@ -14,11 +14,11 @@ export type CharacterRecord = {
   terminator: number
 }
 
-export type SecondaryEntry = {
+export type JoinEntry = {
   heroId: number
   classId: number
   level: number
-  unknown: [number, number, number, number]
+  inventory: [number, number, number, number]
 }
 
 export type ClassEntry = {
@@ -30,7 +30,7 @@ export type ClassEntry = {
 
 export default class Character {
   records: CharacterRecord[] = []
-  secondary: SecondaryEntry[] = []
+  joinData: JoinEntry[] = []
   classes: ClassEntry[] = []
 
   private constructor() {}
