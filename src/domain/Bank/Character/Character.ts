@@ -24,7 +24,7 @@ export type JoinEntry = {
 export type ClassEntry = {
   classId: number
   mov: number
-  unitClass: number
+  unitType: number
   unknown04: number
 }
 

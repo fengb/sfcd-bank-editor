@@ -39,7 +39,7 @@ export interface CompendiumMonster {
   unknown1c: number[]
   inventory: number[]
   spells: number[]
-  unitClass: number
+  unitType: number
   unknown32: number[]
 }
 

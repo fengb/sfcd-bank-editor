@@ -74,7 +74,7 @@ export function decode(target: Compendium, bytes: Uint8Array): boolean {
     unknown1c: entry.slice(0x1c, 0x20),
     inventory: Array.from({ length: 4 }, (_, s) => readU16be(entry, 0x20 + s * 2)),
     spells: entry.slice(0x28, 0x28 + 4),
-    unitClass: entry[0x31]!,
+    unitType: entry[0x31]!,
     unknown32: entry.slice(0x32),
   }))
   target.spells = sections.spells

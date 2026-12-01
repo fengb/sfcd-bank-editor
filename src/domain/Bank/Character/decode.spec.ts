@@ -127,11 +127,11 @@ describe('decodeCharacterData', () => {
     expect(classes[0]).toEqual({
       classId: 0x00,
       mov: 6,
-      unitClass: 0x10,
+      unitType: 0x10,
       unknown04: 0x03,
     })
     expect(classes[4]?.mov).toBe(5)
-    expect(classes[4]?.unitClass).toEqual(0x10)
+    expect(classes[4]?.unitType).toEqual(0x10)
     expect(classes[4]?.unknown04).toEqual(0x03)
   })
 

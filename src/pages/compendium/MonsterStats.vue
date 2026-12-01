@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { QMenu, QTable, QTd, type QTableProps } from 'quasar'
+import { QMenu, QSelect, QTable, QTd, type QTableProps } from 'quasar'
 
 import { formatHex } from '@/components/BytesViewer/hex'
 import { decodeSpell } from '@/domain/Bank'
@@ -7,6 +7,7 @@ import { type CompendiumMonster, type CompendiumNames } from '@/domain/Bank/Comp
 import { splitBits } from '@/utils/bits'
 
 import InventoryCell from './InventoryCell.vue'
+import { UNIT_TYPE_OPTIONS } from './util.ts'
 
 const props = defineProps<{ monsters: CompendiumMonster[]; names: CompendiumNames }>()
 
@@ -53,7 +54,7 @@ const columns: QTableProps['columns'] = [
     field: 'spells',
     format: (spells) => spells.map(decodeSpell).join(''),
   },
-  { name: 'unitClass', label: 'Unit Class', field: 'unitClass', format: formatHex },
+  { name: 'unitType', label: 'Unit Type', field: 'unitType' },
   { name: 'unknown32', label: 'Unknown 0x32', field: 'unknown32', format: formatHexes },
 ]
 </script>
@@ -80,6 +81,18 @@ const columns: QTableProps['columns'] = [
               {{ props.names.spells[splitBits(spell, [2, 6])[1]] }}
             </div>
           </QMenu>
+        </QTd>
+      </template>
+      <template #body-cell-unitType="cellProps">
+        <QTd>
+          <QSelect
+            :model-value="cellProps.row.unitType"
+            :options="UNIT_TYPE_OPTIONS"
+            emit-value
+            map-options
+            dense
+            hide-dropdown-icon
+          />
         </QTd>
       </template>
       <template #body-cell-spellResist="cellProps">

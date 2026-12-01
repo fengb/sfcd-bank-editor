@@ -53,7 +53,7 @@ function decodeClasses(bytes: Uint8Array): ClassEntry[] {
   return chunk([...bytes], CLASS_ENTRY_SIZE).map((entry, classId) => ({
     classId,
     mov: entry[0]!,
-    unitClass: entry[3]!,
+    unitType: entry[3]!,
     unknown04: entry[4]!,
   }))
 }

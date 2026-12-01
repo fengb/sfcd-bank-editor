@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { QTable, type QTableProps } from 'quasar'
+import { QSelect, QTable, QTd, type QTableProps } from 'quasar'
 import { computed } from 'vue'
 
 import { formatHex } from '@/components/BytesViewer/hex'
@@ -8,6 +8,7 @@ import { type CharacterRecord } from '@/domain/Bank/Character/Character'
 import { useBankFileStore } from '@/stores/bank'
 
 import InventoryCell from '../compendium/InventoryCell.vue'
+import { UNIT_TYPE_OPTIONS } from '../compendium/util.ts'
 
 const store = useBankFileStore()
 const character = computed(() => store.bank!.regions.characterData)
@@ -94,7 +95,7 @@ const classColumns: QTableProps['columns'] = [
     align: 'left',
   },
   { name: 'mov', label: 'MOV', field: 'mov' },
-  { name: 'unitClass', label: 'Unit Class', field: 'unitClass', format: formatHex },
+  { name: 'unitType', label: 'Unit Type', field: 'unitType', format: formatHex },
   {
     name: 'unknown04',
     label: 'Unknown 0x04',
@@ -137,7 +138,20 @@ const classColumns: QTableProps['columns'] = [
     row-key="classId"
     dense
     hide-bottom
-  />
+  >
+    <template #body-cell-unitType="cellProps">
+      <QTd>
+        <QSelect
+          :model-value="cellProps.row.unitType"
+          :options="UNIT_TYPE_OPTIONS"
+          emit-value
+          map-options
+          dense
+          hide-dropdown-icon
+        />
+      </QTd>
+    </template>
+  </QTable>
 </template>
 
 <style scoped></style>

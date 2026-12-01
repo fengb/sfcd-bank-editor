@@ -47,7 +47,7 @@ export function encodeCharacterData(tables: CharacterTables, baseOffset: number 
     entry.mov,
     0,
     0,
-    entry.unitClass,
+    entry.unitType,
     entry.unknown04,
   ])
 
