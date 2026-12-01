@@ -24,21 +24,23 @@ export type TileBlockLayout = {
   rows: number
 }
 
-export function parseTileBlockLayout(layout: string | string[]): TileBlockLayout {
+export function parseTileBlockLayout(layout: string | string[] | number[][]): TileBlockLayout {
   const rows = Array.isArray(layout) ? layout : layout.split(',')
   const grid = rows.map((row) =>
-    row
-      .trim()
-      .split(/\s+/)
-      .filter(Boolean)
-      .map((tok) => {
-        if (tok === '--' || tok === '..') return -1
-        const n = parseInt(tok, 16)
-        return Number.isNaN(n) ? -1 : n
-      }),
+    Array.isArray(row)
+      ? row
+      : row
+          .trim()
+          .split(/\s+/)
+          .filter(Boolean)
+          .map((tok) => {
+            if (tok === '--' || tok === '..') return -1
+            const n = parseInt(tok, 16)
+            return Number.isNaN(n) ? -1 : n
+          }),
   )
   const rowCount = grid.length || 1
-  const colCount = grid.reduce((m, r) => Math.max(m, r.length), 0) || 1
+  const colCount = Math.max(...grid.map((row) => row.length)) || 1
   return {
     grid,
     cols: colCount,

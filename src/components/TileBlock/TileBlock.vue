@@ -9,7 +9,7 @@ const props = defineProps<{
   tiles: Tile[]
   palette: Palette
   scale?: number
-  layout: string | string[]
+  layout: string | string[] | number[][]
 }>()
 
 const scale = computed(() => props.scale ?? 4)

@@ -1,18 +1,19 @@
 import type { Palette, Tile } from '../graphics'
 import { decode } from './decode'
 
-interface OverlayTile {
-  tile: Tile
-  target: number
+export interface OverlayMeta {
+  xTgt: number
+  yTgt: number
+  xSrc: number
+  ySrc: number
 }
 
 export interface Portrait {
   index: number
   palette: Palette
   tiles: Tile[]
-  baseTiles: Tile[]
-  eyeTiles: OverlayTile[]
-  mouthTiles: OverlayTile[]
+  eyeMeta: OverlayMeta[]
+  mouthMeta: OverlayMeta[]
 }
 
 export default class Portraits {

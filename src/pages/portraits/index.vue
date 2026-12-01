@@ -1,45 +1,32 @@
 <script setup lang="ts">
 import { QBtnToggle, QTable, type QTableProps } from 'quasar'
-import { computed, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
 
-import Tile from '@/components/Tile'
 import TileBlock from '@/components/TileBlock/TileBlock.vue'
 import type { Portrait } from '@/domain/Bank/Portraits/Portraits'
-import type { Tile as TileModel } from '@/domain/Bank/graphics'
 import { useBankFileStore } from '@/stores/bank'
 
 const store = useBankFileStore()
 const portraits = computed(() => store.bank!.regions.portraits)
 
 const selected = ref(0)
-const showBase = ref(true)
-const showAnim = ref(false)
+const show = ref<'raw' | 'base' | 'both' | 'overlay'>('base')
 const active = computed(() => portraits.value.portraits[selected.value] ?? null)
 
 const columns: QTableProps['columns'] = [
   { name: 'index', label: 'Index', field: 'index' },
-  { name: 'eyes', label: 'Eyes', field: (row: Portrait) => row.eyeTiles.length },
-  { name: 'mouths', label: 'Mouths', field: (row: Portrait) => row.mouthTiles.length },
+  { name: 'eyes', label: 'Eyes', field: (row: Portrait) => row.eyeMeta.length },
+  { name: 'mouths', label: 'Mouths', field: (row: Portrait) => row.mouthMeta.length },
 ]
 
-const animTiles = computed(() => {
-  const result: (TileModel | undefined)[] = Array.from({
-    length: active.value?.baseTiles.length ?? 0,
-  })
-
-  for (const eye of active.value?.eyeTiles ?? []) {
-    result[eye.target] = eye.tile
+function overlayLayout(portrait: Portrait) {
+  const layout: number[][] = Array.from({ length: 8 }, () => [])
+  for (const overlay of [...portrait.eyeMeta, ...portrait.mouthMeta]) {
+    const source = overlay.ySrc * 8 + overlay.xSrc
+    layout[overlay.yTgt]![overlay.xTgt] = source
   }
-  for (const mouth of active.value?.mouthTiles ?? []) {
-    result[mouth.target] = mouth.tile
-  }
-
-  return result
-})
-
-watch(columns, () => {
-  selected.value = 0
-})
+  return layout
+}
 </script>
 
 <template>
@@ -57,24 +44,14 @@ watch(columns, () => {
     />
     <div class="col-auto">
       <div class="row justify-between items-center">
-        <strong>Base</strong>
+        <strong>Show</strong>
         <QBtnToggle
-          v-model="showBase"
+          v-model="show"
           :options="[
-            { label: 'Hide', value: false },
-            { label: 'Show', value: true },
-          ]"
-          dense
-          toggle-color="primary"
-        />
-      </div>
-      <div class="row justify-between items-center">
-        <strong>Anim</strong>
-        <QBtnToggle
-          v-model="showAnim"
-          :options="[
-            { label: 'Hide', value: false },
-            { label: 'Show', value: true },
+            { label: 'Raw', value: 'raw' },
+            { label: 'Base', value: 'base' },
+            { label: 'Both', value: 'both' },
+            { label: 'Anim', value: 'overlay' },
           ]"
           dense
           toggle-color="primary"
@@ -82,7 +59,23 @@ watch(columns, () => {
       </div>
       <div v-if="active" class="grid-stack">
         <TileBlock
-          v-show="showBase"
+          v-show="show === 'raw'"
+          :tiles="active.tiles"
+          :palette="active.palette"
+          :scale="3"
+          :layout="[
+            '00 01 02 03 04 05 06 07',
+            '08 09 0A 0B 0C 0D 0E 0F',
+            '10 11 12 13 14 15 16 17',
+            '18 19 1A 1B 1C 1D 1E 1F',
+            '20 21 22 23 24 25 26 27',
+            '28 29 2A 2B 2C 2D 2E 2F',
+            '30 31 32 33 34 35 36 37',
+            '38 39 3A 3B 3C 3D 3E 3F',
+          ]"
+        />
+        <TileBlock
+          v-show="show === 'base' || show === 'both'"
           :tiles="active.tiles"
           :palette="active.palette"
           :scale="3"
@@ -94,14 +87,16 @@ watch(columns, () => {
             '20 21 22 23 24 25',
             '28 29 2A 2B 2C 2D',
             '30 31 32 33 34 35',
+            '38 39 3A 3B 3C 3D',
           ]"
         />
-        <div v-show="showAnim" class="grid grid-cols-6">
-          <template v-for="(tile, i) in animTiles" :key="`anim-${i}`">
-            <Tile v-if="tile" :tile="tile" :palette="active.palette" :scale="3" />
-            <div v-else style="width: 24px; height: 24px" />
-          </template>
-        </div>
+        <TileBlock
+          v-show="show === 'both' || show === 'overlay'"
+          :tiles="active.tiles"
+          :palette="active.palette"
+          :scale="3"
+          :layout="overlayLayout(active)"
+        />
       </div>
     </div>
   </div>
