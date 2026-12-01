@@ -12,6 +12,15 @@ h6 {
   display: grid;
 }
 
+.grid-stack {
+  display: grid;
+  width: fit-content;
+}
+
+.grid-stack > * {
+  grid-area: 1/1;
+}
+
 .grid-flow-col {
   grid-auto-flow: column;
 }
@@ -69,6 +78,9 @@ h6 {
 }
 .grid-cols-32 {
   grid-template-columns: repeat(32, 1fr);
+}
+.grid-cols-64 {
+  grid-template-columns: repeat(64, 1fr);
 }
 
 .grid-rows-1 {

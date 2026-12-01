@@ -107,33 +107,27 @@ const sections = computed(() => [
     toggle-color="primary"
     dense
   />
-  <div class="grid" style="overflow: scroll">
-    <div class="grid" style="grid-area: 1/1; grid-template-columns: repeat(64, 24px)">
-      <TileBlock
-        v-for="(tiles, i) in layoutBlocks"
-        :key="i"
-        :tiles="tiles"
-        :palette="mapData.palette"
-        :scale="1"
-        layout="0 1 2,3 4 5,6 7 8"
-      />
-    </div>
-    <div
-      v-if="overlay === 'interaction'"
-      class="grid text-center"
-      style="grid-area: 1/1; grid-template-columns: repeat(64, 24px)"
-    >
-      <div v-for="(entry, i) in mapData.layout" :key="`meta-${i}`" style="overflow: hidden">
-        {{ entry.interaction !== 'none' ? entry.interaction : '' }}
+  <div class="overflow-auto">
+    <div class="grid-stack">
+      <div class="grid grid-cols-64">
+        <TileBlock
+          v-for="(tiles, i) in layoutBlocks"
+          :key="i"
+          :tiles="tiles"
+          :palette="mapData.palette"
+          :scale="1"
+          layout="0 1 2,3 4 5,6 7 8"
+        />
       </div>
-    </div>
-    <div
-      v-if="overlay === 'terrain'"
-      class="grid text-center"
-      style="grid-area: 1/1; grid-template-columns: repeat(32, 24px)"
-    >
-      <div v-for="(raw, i) in store.bank!.regions.battleData.terrain" :key="i">
-        {{ formatHex(raw, 2) }}
+      <div v-if="overlay === 'interaction'" class="grid grid-cols-64 text-center">
+        <div v-for="(entry, i) in mapData.layout" :key="`meta-${i}`" class="overflow-hidden">
+          {{ entry.interaction !== 'none' ? entry.interaction : '' }}
+        </div>
+      </div>
+      <div v-if="overlay === 'terrain'" class="grid grid-cols-32 text-center" style="width: 50%">
+        <div v-for="(raw, i) in store.bank!.regions.battleData.terrain" :key="i">
+          {{ formatHex(raw, 2) }}
+        </div>
       </div>
     </div>
   </div>

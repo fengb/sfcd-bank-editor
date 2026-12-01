@@ -80,7 +80,7 @@ watch(columns, () => {
           toggle-color="primary"
         />
       </div>
-      <div v-if="active" class="grid">
+      <div v-if="active" class="grid-stack">
         <TileBlock
           v-show="showBase"
           :tiles="active.tiles"
@@ -95,9 +95,8 @@ watch(columns, () => {
             '28 29 2A 2B 2C 2D',
             '30 31 32 33 34 35',
           ]"
-          style="grid-area: 1 / 1"
         />
-        <div v-show="showAnim" class="grid grid-cols-6" style="grid-area: 1 / 1">
+        <div v-show="showAnim" class="grid grid-cols-6">
           <template v-for="(tile, i) in animTiles" :key="`anim-${i}`">
             <Tile v-if="tile" :tile="tile" :palette="active.palette" :scale="3" />
             <div v-else style="width: 24px; height: 24px" />
