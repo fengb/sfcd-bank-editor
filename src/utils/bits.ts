@@ -4,6 +4,7 @@ export function splitBits(
   value: number,
   widths: [number, number, number, number],
 ): [number, number, number, number]
+export function splitBits(value: number, widths: number[]): number[]
 export function splitBits(value: number, widths: number[]): number[] {
   let offset = 0
   // Extract from the least-significant side, then reverse to MSB-first order.

@@ -1,5 +1,7 @@
 import { mapValues, uniq, windowed } from 'es-toolkit'
 
+export type Bit = 0 | 1
+
 export class ByteReader {
   pos: number
 
@@ -71,6 +73,35 @@ export function readU32be(data: Uint8Array | number[], offset: number): number |
 
 export function readU16be(data: Uint8Array | number[], offset: number): number {
   return ((data[offset]! << 8) | data[offset + 1]!) >>> 0
+}
+
+export class BitWriter {
+  private readonly bytes: number[] = []
+  private bitNumber = 7
+
+  writeBit(bit: Bit): void {
+    if (this.bitNumber === 7) {
+      this.bytes.push(bit << this.bitNumber)
+    } else {
+      const last = this.bytes.length - 1
+      this.bytes[last] = this.bytes[last]! | (bit << this.bitNumber)
+    }
+    this.bitNumber = (this.bitNumber + 7) % 8
+  }
+
+  writeBits(bits: readonly Bit[]): void {
+    for (const bit of bits) this.writeBit(bit)
+  }
+
+  writeNumber(value: number, width: number): void {
+    while (width-- > 0) {
+      this.writeBit(((value >>> width) & 1) as Bit)
+    }
+  }
+
+  toUint8Array(): Uint8Array {
+    return new Uint8Array(this.bytes)
+  }
 }
 
 export class BitReader {

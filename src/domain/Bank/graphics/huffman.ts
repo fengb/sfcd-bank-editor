@@ -1,6 +1,8 @@
+import { chunk, maxBy, range, sum, sumBy } from 'es-toolkit'
+
 import { splitBits } from '@/utils/bits'
 
-import { BitReader } from '../util'
+import { BitReader, BitWriter, type Bit } from '../util'
 import { convertTiles, tilesToLinear } from './graphics'
 import type { Tile } from './graphics'
 
@@ -23,9 +25,9 @@ const VALUE_CODE_TO_INDEX: Record<string, number> = {
   '1111111111': 15,
 }
 
-const INDEX_TO_VALUE_CODE: Record<number, string> = {}
+const INDEX_TO_VALUE_CODE: Record<number, Bit[]> = {}
 for (const [code, index] of Object.entries(VALUE_CODE_TO_INDEX)) {
-  INDEX_TO_VALUE_CODE[index] = code
+  INDEX_TO_VALUE_CODE[index] = [...code].map((c) => (c === '1' ? 1 : 0))
 }
 
 const COMMAND_PATTERNS: Record<string, number[]> = {
@@ -35,6 +37,14 @@ const COMMAND_PATTERNS: Record<string, number[]> = {
   '110': [0, 1, 0, 0],
   '1110': [1, 0, 0, 0],
 }
+
+type Slot = 0 | 1 | 2 | 3
+const SLOT_CODE: Record<Slot, Bit[]> = [
+  [1, 1, 1, 0],
+  [1, 1, 0],
+  [1, 0, 1],
+  [1, 0, 0],
+]
 
 class MtfList {
   constructor(private readonly values: number[]) {}
@@ -46,6 +56,15 @@ class MtfList {
     const [value] = this.values.splice(index, 1)
     this.values.unshift(value!)
     return value!
+  }
+
+  getIndex(value: number): number {
+    const idx = this.values.indexOf(value)
+    if (idx > 0) {
+      const [value] = this.values.splice(idx, 1)
+      this.values.unshift(value!)
+    }
+    return idx
   }
 }
 
@@ -96,86 +115,231 @@ export function decompressHuffman(input: Uint8Array): number[] | null {
   }
 }
 
+type Op =
+  | { type: 'lit'; word: number }
+  | { type: 'copy'; offset: number; length: number }
+  | { type: 'end' }
+
+type Command = {
+  code: Bit[]
+  ops: Op[]
+}
+
+type Plan =
+  | { prev: number; type: 'llll' }
+  | { prev: number; type: 'copy'; slot: Slot; L: number; copyStart: number }
+  | { prev: number; type: 'raw'; pattern: Bit[]; lengths: number[] }
+  | { prev: number; type: 'final'; r: 1 | 2 | 3 }
+
 export function compressHuffman(input: Uint8Array | number[]): Uint8Array {
-  const data = Array.from(input instanceof Uint8Array ? input : input)
+  const data = Array.from(input)
 
-  const bits: number[] = []
-  const pushCode = (code: string) => {
-    for (const ch of code) bits.push(ch === '1' ? 1 : 0)
-  }
+  const words = chunk(data, 2).map((group) => (group[0]! << 8) | (group[1]! & 0xff))
 
-  const history = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+  const bestCopy = words.map((_, i) => {
+    const maxDistance = Math.min(2047, i)
 
-  const words: number[] = []
-  for (let i = 0; i + 1 < data.length; i += 2) {
-    words.push(((data[i]! & 0xff) << 8) | (data[i + 1]! & 0xff))
-  }
+    const candidates = range(1, maxDistance + 1).map((d) => {
+      const j = i - d
+      let l = 0
+      while (i + l < words.length && j + l < words.length && words[i + l] === words[j + l]) l++
+      return { offset: d, length: l }
+    })
 
-  const emitWord = (word: number) => {
-    for (let shift = 12; shift >= 0; shift -= 4) {
-      const nibble = (word >> shift) & 0x0f
-      const idx = history.indexOf(nibble)
-      pushCode(INDEX_TO_VALUE_CODE[idx]!)
-      if (idx > 0) {
-        const [value] = history.splice(idx, 1)
-        history.unshift(value!)
+    const best = maxBy(candidates, (c) => c.length)
+    if ((best?.length ?? 0) >= 2) return best
+  })
+
+  const literalCost: number[] = (function calculateCosts(words: number[]) {
+    const h = new MtfList([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15])
+    return words.map((word) => {
+      const nibbles = splitBits(word, [4, 4, 4, 4])
+      const indexes = nibbles.map((n) => h.getIndex(n))
+      return sumBy(indexes, (idx) => INDEX_TO_VALUE_CODE[idx]!.length)
+    })
+  })(words)
+
+  const plans: Plan[] = (function generatePlans() {
+    const lc = (i: number) => literalCost[i] ?? 0
+
+    const dp: number[] = [0]
+    const choice: Plan[] = []
+
+    function relaxPlan(from: number, to: number, cost: number, plan: Plan) {
+      if ((dp[from] ?? Infinity) + cost < (dp[to] ?? Infinity)) {
+        dp[to] = dp[from]! + cost
+        choice[to] = plan
       }
     }
-  }
 
-  // Build the list of 4-command prefixes. Each prefix covers 4 commands.
-  const prefixes: string[] = []
-  for (let i = 0; i < words.length; i += 4) {
-    const remaining = words.length - i
-    if (remaining >= 4) {
-      prefixes.push('0')
-    } else if (remaining === 3) {
-      prefixes.push('100')
-    } else if (remaining === 2) {
-      prefixes.push('101')
-    } else {
-      prefixes.push('110')
-    }
-  }
-  if (words.length % 4 === 0) {
-    prefixes.push('1110')
-  }
+    for (let pos = 0; pos <= words.length; pos++) {
+      if (!isFinite(dp[pos]!)) continue
 
-  // Pad to a multiple of 4 prefixes (one outer iteration).
-  while (prefixes.length % 4 !== 0) {
-    prefixes.push('0')
-  }
+      if (pos + 4 <= words.length) {
+        const cost = 1 + lc(pos) + lc(pos + 1) + lc(pos + 2) + lc(pos + 3)
+        relaxPlan(pos, pos + 4, cost, { prev: pos, type: 'llll' })
+      }
 
-  let wordIndex = 0
-  let done = false
-  for (let p = 0; p < prefixes.length; p += 4) {
-    const block = prefixes.slice(p, p + 4)
-    for (const prefix of block) pushCode(prefix)
+      for (const slot of [0, 1, 2, 3] as const) {
+        const copyStart = pos + slot
+        if (copyStart >= words.length) break
+        const bc = bestCopy[copyStart]
+        if (!bc) continue
+        const maxL = Math.min(bc.length, words.length - copyStart, words.length - pos - 3)
+        if (maxL < 2) continue
+        for (let L = 2; L <= maxL; L++) {
+          const target = pos + L + 3
+          if (target > words.length) break
+          const litPositions = {
+            0: [pos + L, pos + L + 1, pos + L + 2],
+            1: [pos, pos + L + 1, pos + L + 2],
+            2: [pos, pos + 1, pos + L + 2],
+            3: [pos, pos + 1, pos + 2],
+          }[slot]
+          const cmdBits = SLOT_CODE[slot].length
+          const cost = cmdBits + (L + 10) + sumBy(litPositions, (lp) => lc(lp))
+          relaxPlan(pos, target, cost, { prev: pos, type: 'copy', slot, L, copyStart })
+        }
+      }
 
-    for (const prefix of block) {
-      if (done) break
-      const commands = COMMAND_PATTERNS[prefix]!
-      for (const command of commands) {
-        if (done) break
-        if (command === 0) {
-          if (wordIndex < words.length) {
-            emitWord(words[wordIndex]!)
-            wordIndex++
+      const rawPatterns = range(16)
+        .map((mask) => splitBits(mask, [1, 1, 1, 1]) as Bit[])
+        .filter((mask) => sum(mask) >= 2)
+
+      for (const pattern of rawPatterns) {
+        const dfs = (slot: number, offset: number, lengths: number[], accCost: number) => {
+          if (slot === 4) {
+            const j = pos + offset
+            if (j > words.length) return
+            const cost = 8 + accCost
+            relaxPlan(pos, j, cost, { prev: pos, type: 'raw', pattern, lengths: [...lengths] })
+            return
           }
-        } else {
-          for (let b = 0; b < 11; b++) bits.push(0)
-          done = true
+          if (pattern[slot] === 0) {
+            if (pos + offset + 1 > words.length) return
+            lengths.push(0)
+            dfs(slot + 1, offset + 1, lengths, accCost + lc(pos + offset))
+            lengths.pop()
+          } else {
+            const copyStart = pos + offset
+            if (copyStart >= words.length) return
+            const bc = bestCopy[copyStart]
+            if (!bc) return
+            const maxL = Math.min(bc.length, words.length - copyStart, words.length - pos - offset)
+            if (maxL < 2) return
+            for (let L = 2; L <= maxL; L++) {
+              if (offset + L > words.length - pos) break
+              lengths.push(L)
+              dfs(slot + 1, offset + L, lengths, accCost + (L + 10))
+              lengths.pop()
+            }
+          }
+        }
+        dfs(0, 0, [], 0)
+      }
+
+      if (words.length - pos <= 3 && words.length - pos >= 1) {
+        const r = words.length - pos
+        const cmdBits = 3
+        const cost = cmdBits + 11 + sumBy(range(r), (k) => lc(pos + k))
+        relaxPlan(pos, words.length, cost, { prev: pos, type: 'final', r: r as 1 | 2 | 3 })
+      }
+    }
+
+    const plans: Plan[] = []
+    let cur = words.length
+    while (cur > 0) {
+      const ch = choice[cur]
+      if (!ch) break
+      plans.unshift(ch)
+      cur = ch.prev
+    }
+    return plans
+  })()
+
+  const commands: Command[] = (function asCommands(plans: Plan[]) {
+    const convertPlan = (plan: Plan): Command => {
+      const pos = plan.prev
+      switch (plan.type) {
+        case 'llll':
+          return {
+            code: [0],
+            ops: [0, 1, 2, 3].map((k) => ({ type: 'lit' as const, word: words[pos + k]! })),
+          }
+        case 'copy': {
+          const { slot, L, copyStart } = plan
+          const bc = bestCopy[copyStart]!
+          const copyOp: Op = { type: 'copy', offset: bc.offset, length: L }
+          const ops: Op[] = range(4).map((t) => {
+            if (t === slot) return copyOp
+            else if (t < slot) return { type: 'lit', word: words[pos + t]! }
+            else return { type: 'lit', word: words[pos + L + (t - 1)]! }
+          })
+          return { code: SLOT_CODE[slot]!, ops }
+        }
+        case 'raw': {
+          const { pattern, lengths } = plan
+          const ops: Op[] = []
+          let off = 0
+          for (let t = 0; t < 4; t++) {
+            if (pattern[t] === 0) {
+              ops.push({ type: 'lit', word: words[pos + off]! })
+              off += 1
+            } else {
+              const L = lengths[t]!
+              const copyStart = pos + off
+              const bc = bestCopy[copyStart]!
+              ops.push({ type: 'copy', offset: bc.offset, length: L })
+              off += L
+            }
+          }
+          return { code: [1, 1, 1, 1, ...pattern], ops }
+        }
+        case 'final': {
+          const r = plan.r
+          const ops: Op[] = range(r).map((k) => ({ type: 'lit', word: words[pos + k]! }))
+          ops.push({ type: 'end' })
+          return { code: SLOT_CODE[r]!, ops }
         }
       }
     }
-    if (done) break
+
+    const commands = plans.map(convertPlan)
+
+    if (plans.at(-1)?.type !== 'final') {
+      commands.push({ code: [1, 1, 1, 0], ops: [{ type: 'end' }] })
+    }
+
+    while (commands.length % 4 !== 0) {
+      commands.push({ code: [0], ops: [] })
+    }
+    return commands
+  })(plans)
+
+  const writer = new BitWriter()
+  const history = new MtfList([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15])
+  out: for (const group of chunk(commands, 4)) {
+    for (const ch of group) writer.writeBits(ch.code)
+    for (const ch of group) {
+      for (const op of ch.ops) {
+        if (op.type === 'end') {
+          writer.writeNumber(0, 11)
+          break out
+        } else if (op.type === 'lit') {
+          for (const nibble of splitBits(op.word, [4, 4, 4, 4])) {
+            const idx = history.getIndex(nibble)
+            writer.writeBits(INDEX_TO_VALUE_CODE[idx!]!)
+          }
+        } else {
+          writer.writeNumber(op.offset, 11)
+          writer.writeNumber(0, op.length - 2)
+          writer.writeBit(1)
+        }
+      }
+    }
   }
 
-  const out = new Uint8Array(Math.ceil(bits.length / 8))
-  for (let j = 0; j < bits.length; j++) {
-    if (bits[j]!) out[j >> 3]! |= 1 << (7 - (j & 7))
-  }
-  return out
+  return writer.toUint8Array()
 }
 
 export function decompressHuffmanTiles(input: Uint8Array): Tile[] | null {
