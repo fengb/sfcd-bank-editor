@@ -1,13 +1,16 @@
 <script setup lang="ts">
 import { chunk } from 'es-toolkit'
+import { QTooltip } from 'quasar'
 import { computed } from 'vue'
 
+import { formatHex } from '@/components/BytesViewer/hex'
 import TileBlock from '@/components/TileBlock'
 import { useBankFileStore } from '@/stores/bank'
 
 const store = useBankFileStore()
 const icons = computed(() => store.bank!.regions.icons)
-Object.assign(window, { icons: icons.value })
+
+const itemNames = computed(() => store.bank!.regions.compendium.names.items)
 </script>
 
 <template>
@@ -45,6 +48,9 @@ Object.assign(window, { icons: icons.value })
   <div class="row">
     <div v-for="(group, i) in chunk(icons.items, 6)" :key="i">
       <TileBlock :tiles="group" :palette="icons.palette" :scale="3" layout="0 1,2 3,4 5" />
+      <QTooltip v-if="itemNames[i]" :offset="[0, 0]">
+        {{ formatHex(i, 2) }} - {{ itemNames[i] }}
+      </QTooltip>
     </div>
   </div>
 </template>
