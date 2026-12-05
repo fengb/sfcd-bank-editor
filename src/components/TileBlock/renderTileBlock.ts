@@ -1,4 +1,4 @@
-import type { Palette, Tile } from '@/domain/Bank/graphics'
+import type { ColorIndex, Palette, PixelGrid, Tile } from '@/domain/Bank/graphics'
 import { CHANNEL_LEVELS } from '@/utils/color'
 
 export type CachedImage = {
@@ -22,6 +22,11 @@ export type TileBlockLayout = {
   grid: number[][]
   cols: number
   rows: number
+}
+
+export type PixelMatrix = ColorIndex[] & {
+  width: number
+  height: number
 }
 
 export function parseTileBlockLayout(layout: string | string[] | number[][]): TileBlockLayout {
@@ -48,38 +53,11 @@ export function parseTileBlockLayout(layout: string | string[] | number[][]): Ti
   }
 }
 
-export function renderTileBlockImage(
-  tiles: Tile[],
-  palette: Palette,
-  layout: TileBlockLayout,
-): CachedImage {
+export function asPixelMatrix(tiles: Tile[], layout: TileBlockLayout): PixelMatrix {
   const { cols, rows, grid } = layout
-
-  const key = JSON.stringify({ tiles, palette, layout })
-  const cached = imageCache.get(key)?.deref()
-  if (cached) {
-    return cached
-  }
-
-  const canvas = document.createElement('canvas')
-  canvas.width = cols * 8
-  canvas.height = rows * 8
-  const ctx = canvas.getContext('2d')
-  if (!ctx) {
-    return fallbackImage
-  }
-
-  const pal = palette.map((color) => {
-    const r = CHANNEL_LEVELS[color[0]]
-    const g = CHANNEL_LEVELS[color[1]]
-    const b = CHANNEL_LEVELS[color[2]]
-    return (255 << 24) | (b << 16) | (g << 8) | r
-  })
-  // Keep base color fully transparent
-  pal[0] = 0
-
-  const imageData = ctx.createImageData(canvas.width, canvas.height)
-  const buf = new Uint32Array(imageData.data.buffer)
+  const width = cols * 8
+  const height = rows * 8
+  const pixels = new Array<ColorIndex>(width * height).fill(0)
 
   for (let r = 0; r < grid.length; r++) {
     const row = grid[r]!
@@ -89,16 +67,78 @@ export function renderTileBlockImage(
       if (!tile) continue
       const ox = c * 8
       const oy = r * 8
-      const pixels = tile.pixels
+      const tilePixels = tile.pixels
       for (let py = 0; py < 8; py++) {
         for (let px = 0; px < 8; px++) {
-          const colorIndex = pixels[px]![py]!
-          buf[(oy + py) * canvas.width + (ox + px)] = pal[colorIndex]!
+          pixels[(oy + py) * width + (ox + px)] = tilePixels[px]![py]!
         }
       }
     }
   }
+  return Object.assign(pixels, { width, height })
+}
 
+export function asTiles(matrix: PixelMatrix, layout: TileBlockLayout): Tile[] {
+  const { grid } = layout
+  const tiles: Tile[] = []
+
+  for (let r = 0; r < grid.length; r++) {
+    const row = grid[r]!
+    for (let c = 0; c < row.length; c++) {
+      const idx = row[c]!
+      if (idx < 0) continue
+      const ox = c * 8
+      const oy = r * 8
+      const pixels = Array.from({ length: 8 }, (_, px) =>
+        Array.from({ length: 8 }, (_, py) => matrix[(oy + py) * matrix.width + (ox + px)]!),
+      )
+      tiles[idx] = { pixels: pixels as PixelGrid }
+    }
+  }
+
+  return tiles
+}
+
+export function renderImageData(matrix: PixelMatrix, palette: Palette): ImageData {
+  const pal = palette.map((color) => {
+    const r = CHANNEL_LEVELS[color[0]]
+    const g = CHANNEL_LEVELS[color[1]]
+    const b = CHANNEL_LEVELS[color[2]]
+    return (255 << 24) | (b << 16) | (g << 8) | r
+  })
+  // Keep base color fully transparent
+  pal[0] = 0
+
+  const imageData = new ImageData(matrix.width, matrix.height)
+  const buf = new Uint32Array(imageData.data.buffer)
+
+  for (let i = 0; i < matrix.length; i++) {
+    buf[i] = pal[matrix[i]!]!
+  }
+  return imageData
+}
+
+export function renderTileBlockImage(
+  tiles: Tile[],
+  palette: Palette,
+  layout: TileBlockLayout,
+): CachedImage {
+  const key = JSON.stringify({ tiles, palette, layout })
+  const cached = imageCache.get(key)?.deref()
+  if (cached) {
+    return cached
+  }
+
+  const canvas = document.createElement('canvas')
+  const ctx = canvas.getContext('2d')
+  if (!ctx) {
+    return fallbackImage
+  }
+
+  const matrix = asPixelMatrix(tiles, layout)
+  const imageData = renderImageData(matrix, palette)
+  canvas.width = imageData.width
+  canvas.height = imageData.height
   ctx.putImageData(imageData, 0, 0)
 
   const dataUrl = canvas.toDataURL('image/png')
